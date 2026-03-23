@@ -66,7 +66,6 @@ bread.setDiscount(5);
 console.log('Before delete (apple discount):', apple.getDiscount());
 
 apple.destroy(); 
-apple = null;
 
 console.log('After delete (apple):', apple ? apple.getDiscount() : 'Reference is null');
 console.log('Check (bread):', bread.getDiscount());
