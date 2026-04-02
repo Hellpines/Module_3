@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Image Gallery</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div id="mouse-coords">X: 0, Y: 0</div>
+
+    <div class="form-container">
+        <form id="upload-form">
+            <input type="text" id="img-name" class="styled-input" placeholder="Image name...">
+            <input type="file" id="img-file" accept="image/*" required>
+            <button type="submit" class="styled-button">Add to Gallery</button>
+        </form>
+    </div>
+
+    <main id="main-layout">
+        <section class="gallery" id="gallery-side">
+            <div id="images-list"></div>
+            <div id="scroll-anchor"></div>
+        </section>
+
+        <div id="resize-bar"></div>
+
+        <section class="preview" id="preview-side">
+            <span id="close-x" class="hidden">╳</span>
+            <div id="preview-display"></div>
+        </section>
+    </main>
+
+    <button id="back-to-top">↑</button>
+
+    <script src="script.js"></script>
+</body>
+</html>
