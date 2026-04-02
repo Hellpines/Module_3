@@ -1,4 +1,5 @@
 let imagesArray = [];
+
 for (let i = 1; i <= 24; i++) {
     imagesArray.push({
         id: i,
@@ -18,12 +19,14 @@ const coordsDisplay = document.getElementById('mouse-coords');
 
 function renderNextPortion(amount = 6) {
     if (currentIndex >= imagesArray.length) return;
-    const limit = (amount === 'all') ? imagesArray.length : currentIndex + amount;
+
+    const limit = (amount === imagesArray.length) ? imagesArray.length : currentIndex + amount;
     
     for (let i = currentIndex; i < limit && i < imagesArray.length; i++) {
         imagesList.appendChild(createCard(imagesArray[i]));
     }
-    currentIndex = (amount === 'all') ? imagesArray.length : limit;
+
+    currentIndex = (amount === imagesArray.length) ? imagesArray.length : limit;
 }
 
 const scrollObserver = new IntersectionObserver((entries) => {
@@ -34,19 +37,28 @@ scrollObserver.observe(document.getElementById('scroll-anchor'));
 
 function createCard(data) {
     const card = document.createElement('div');
+    const img = document.createElement('img');
+    const p = document.createElement('p');
+
+    img.src = data.url;
+    p.textContent = data.name;
+
     card.className = 'card';
     card.dataset.id = data.id;
-    card.innerHTML = `<img src="${data.url}"><p>${data.name}</p>`;
+    card.append(img, p);
 
     card.onclick = () => showInPreview(data.id);
     card.draggable = true;
+
     card.ondragstart = (e) => {
         e.dataTransfer.setData('text/plain', data.id);
         coordsDisplay.style.display = 'block';
     };
+
     card.ondrag = (e) => {
         if (e.pageX > 0) coordsDisplay.textContent = `X: ${e.pageX}, Y: ${e.pageY}`;
     };
+
     card.ondragend = () => coordsDisplay.style.display = 'none';
 
     return card;
@@ -61,11 +73,13 @@ function showInPreview(id) {
 
     document.querySelectorAll('.card').forEach(c => c.classList.remove('active'));
     const targetCards = document.querySelectorAll(`.card[data-id="${activeId}"]`);
+
     if (targetCards.length > 0) {
         targetCards[0].classList.add('active');
     }
 
     closeX.classList.remove('hidden');
+
     previewDisplay.innerHTML = `
         <img src="${item.url}">
         <h3>${item.name}</h3>
@@ -93,13 +107,14 @@ closeX.onclick = () => {
 
 const previewSide = document.getElementById('preview-side');
 previewSide.ondragover = (e) => e.preventDefault();
+
 previewSide.ondrop = (e) => {
     showInPreview(e.dataTransfer.getData('text/plain'));
 };
 
 document.getElementById('upload-form').onsubmit = function(e) {
     e.preventDefault();
-    const name = document.getElementById('img-name').value;
+    const name = document.getElementById('img-name').value || `New Image ${currentIndex + 1}`;
     const file = document.getElementById('img-file').files[0];
     
     if (file) {
@@ -114,13 +129,16 @@ document.getElementById('upload-form').onsubmit = function(e) {
 
 window.onmousemove = (e) => {
     coordsDisplay.textContent = `X: ${e.pageX}, Y: ${e.pageY}`;
+
     if (isResizing) {
         let layoutWidth = document.getElementById('main-layout').offsetWidth;
         let value = (e.clientX / layoutWidth) * 100;
-        if (value > 30 && value < 80) {
+
+        if (value >= 30 && value <= 80) {
             gallerySide.style.width = value + "%";
             previewSide.style.width = (100 - value) + "%";
         }
+
     }
 };
 
@@ -143,4 +161,22 @@ document.getElementById('back-to-top').onclick = () => {
     gallerySide.scrollTo({ top: 0, behavior: 'smooth' });
 };
 
-renderNextPortion('all');
+window.addEventListener('keydown', (e) => {
+    if (activeId === null) return;
+
+    switch (e.key) {
+        case 'ArrowLeft':
+            changeImage(-1);
+            break;
+
+        case 'ArrowRight':
+            changeImage(1);
+            break;
+
+        case 'Escape':
+            closeX.click();
+            break;
+    }
+});
+
+renderNextPortion(12);
