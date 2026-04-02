@@ -1,78 +1,56 @@
-async function findPrimes(start, end, chunkSize) {
-    const startTime = performance.now();
-    let totalPrimes = 0;
-
-    const limit = Math.floor(Math.sqrt(end));
-    const primes = [];
-    const isPrimeBase = new Array(limit + 1).fill(true);
-
-    for (let p = 2; p * p <= limit; p++) {
-        if (isPrimeBase[p]) {
-            for (let i = p * p; i <= limit; i += p) {
-                isPrimeBase[i] = false;
-            }
+function isPrime(num) {
+    if (num <= 3) return num > 1;
+    if (num % 2 === 0 || num % 3 === 0) return false;
+    for (let i = 5; i * i <= num; i += 6) {
+        if (num % i === 0 || num % (i + 2) === 0) {
+            return false;
         }
     }
-    for (let p = 2; p <= limit; p++) {
-        if (isPrimeBase[p]) {
-            primes.push(p);
-        }
-    }
-
-    let currentStart = Math.max(start, 2);
-
-    const totalRange = end - start;
-    let lastProgressPercent = 0;
-
-    function chunkProcess(currentEnd) {
-        const rangeSize = currentEnd - currentStart + 1;
-        const chunk = new Array(rangeSize).fill(true);
-
-        for (let p of primes) {
-            let startIdx = Math.ceil(currentStart / p) * p;
-
-            if (startIdx < p * p) startIdx = p * p;
-
-            for (let j = Math.max(startIdx, p * p); j <= currentEnd; j += p) {
-                chunk[j - currentStart] = false;
-            }
-        }
-
-        let chunkPrimes = 0;
-        for (let i = 0; i < rangeSize; i++) {
-            if (chunk[i]) {
-                chunkPrimes++;
-            };
-        }
-        return chunkPrimes;
-    }
-    const chunkPromises = [];
-    while (currentStart <= end) {
-        let currentEnd = Math.min(currentStart + chunkSize - 1, end);
-        const promise = (async () => {
-            return chunkProcess(currentEnd);
-        })()
-
-        chunkPromises.push(promise);
-
-        
-
-        const currentProgress = Math.floor(((currentEnd - start) / totalRange) * 100);
-        if (currentProgress >= lastProgressPercent + 10) {
-            console.log(`Progress: ${currentProgress}%`);
-            lastProgressPercent = currentProgress;
-        }
-
-        currentStart += chunkSize;
-    }
-    const result = await Promise.all(chunkPromises);
-
-    for (let value of result) {
-        totalPrimes += value
-    }
-    const duration = ((performance.now() - startTime) / 1000).toFixed(2);
-    console.log(`Result count: ${totalPrimes}`);
-    console.log(`Duration: ${duration} sec.`);
+    return true;
 }
 
-findPrimes(1, 100000000, 100);
+async function findPrimes(start, end, chunkSize = 100, batchSize = 1000) {
+    const chunks = [];
+    for (let i = start; i <= end; i += chunkSize) {
+        chunks.push([i, Math.min(end, i + chunkSize - 1)]);
+    }
+
+    let currentChunk = 0;
+    let totalPrimes = 0;
+    let nextProgress = 10
+    const totalChunks = chunks.length;
+    const startTime = performance.now();
+
+
+    while (currentChunk < totalChunks) {
+        const batch = chunks.slice(currentChunk, currentChunk + batchSize);
+
+        const result = await Promise.all(batch.map(([chunkStart, chunkEnd]) => {
+            let count = 0;
+            for (let i = chunkStart; i <= chunkEnd; i++) {
+                if (isPrime(i)) {
+                    count++;
+                }
+
+            }
+            return count;
+        }))
+
+        totalPrimes += result.reduce((acc, el) => acc + el, 0)
+        currentChunk += batch.length;
+
+        const progress = (currentChunk / totalChunks) * 100;
+        if (progress >= nextProgress) {
+            console.log("Progress: ", nextProgress);
+            nextProgress += 10;
+        }
+    }
+
+    const endTime = performance.now() - startTime;
+    console.log("Result: ", totalPrimes);
+    console.log("Time: ", endTime.toFixed(2));
+
+    return totalPrimes;
+}
+
+console.log(findPrimes(0, 10000000));
